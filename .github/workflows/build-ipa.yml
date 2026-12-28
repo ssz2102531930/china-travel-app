@@ -17,11 +17,24 @@ jobs:
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun swiftc -O -parse-as-library -sdk "$SDK" -target arm64-apple-ios17.0 ChinaTravel/ChinaTravelApp.swift -o "$APP/ChinaTravel"
           cp ChinaTravel/Info.plist ChinaTravel/index.html "$APP/"
+          ICON=ChinaTravel/Assets.xcassets/AppIcon.appiconset/icon-qu-na-wan.jpg
+          sips -s format png -z 180 180 "$ICON" --out "$APP/AppIcon60x60@3x.png"
+          sips -s format png -z 120 120 "$ICON" --out "$APP/AppIcon60x60@2x.png"
+          sips -s format png -z 87 87 "$ICON" --out "$APP/AppIcon29x29@3x.png"
+          sips -s format png -z 80 80 "$ICON" --out "$APP/AppIcon40x40@2x.png"
+          sips -s format png -z 1024 1024 "$ICON" --out "$APP/AppIcon1024x1024.png"
           PB=/usr/libexec/PlistBuddy
           $PB -c "Set :CFBundleExecutable ChinaTravel" "$APP/Info.plist" || $PB -c "Add :CFBundleExecutable string ChinaTravel" "$APP/Info.plist"
-          $PB -c "Set :CFBundleName ChinaTravel" "$APP/Info.plist" || $PB -c "Add :CFBundleName string ChinaTravel" "$APP/Info.plist"
+          $PB -c "Set :CFBundleDisplayName 去哪玩" "$APP/Info.plist" || $PB -c "Add :CFBundleDisplayName string 去哪玩" "$APP/Info.plist"
+          $PB -c "Set :CFBundleName 去哪玩" "$APP/Info.plist" || $PB -c "Add :CFBundleName string 去哪玩" "$APP/Info.plist"
+          $PB -c "Set :CFBundleIdentifier com.ssz2102531930.chinatravel" "$APP/Info.plist" || $PB -c "Add :CFBundleIdentifier string com.ssz2102531930.chinatravel" "$APP/Info.plist"
+          $PB -c "Set :CFBundleShortVersionString 1.0" "$APP/Info.plist" || $PB -c "Add :CFBundleShortVersionString string 1.0" "$APP/Info.plist"
+          $PB -c "Set :CFBundleVersion 1" "$APP/Info.plist" || $PB -c "Add :CFBundleVersion string 1" "$APP/Info.plist"
           $PB -c "Set :CFBundlePackageType APPL" "$APP/Info.plist" || $PB -c "Add :CFBundlePackageType string APPL" "$APP/Info.plist"
           $PB -c "Set :MinimumOSVersion 17.0" "$APP/Info.plist" || $PB -c "Add :MinimumOSVersion string 17.0" "$APP/Info.plist"
+          $PB -c "Print :CFBundleDisplayName" "$APP/Info.plist"
+          $PB -c "Print :CFBundleIcons" "$APP/Info.plist"
+          ls -lh "$APP"
           chmod +x "$APP/ChinaTravel"
           zip -r ChinaTravel-unsigned.ipa Payload
           ls -lh ChinaTravel-unsigned.ipa
