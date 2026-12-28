@@ -2,34 +2,32 @@ name: Build Unsigned IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main]
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-14, macos-15, macos-26, macos-15-intel, macos-26-intel, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Install XcodeGen
-        run: brew install xcodegen
-      - name: Generate Xcode project
-        run: xcodegen generate
-      - name: Build (unsigned)
+      - name: Build and package unsigned IPA
         run: |
-          xcodebuild -project ChinaTravel.xcodeproj -scheme ChinaTravel -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-      - name: Package unsigned IPA
-        run: |
-          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
-          test -n "$APP_PATH"
+          set -eux
           rm -rf Payload ChinaTravel-unsigned.ipa
-          mkdir -p Payload
-          cp -R "$APP_PATH" Payload/
+          APP=Payload/ChinaTravel.app
+          mkdir -p "$APP"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun swiftc -O -parse-as-library -sdk "$SDK" -target arm64-apple-ios17.0 ChinaTravel/ChinaTravelApp.swift -o "$APP/ChinaTravel"
+          cp ChinaTravel/Info.plist ChinaTravel/index.html "$APP/"
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Set :CFBundleExecutable ChinaTravel" "$APP/Info.plist" || $PB -c "Add :CFBundleExecutable string ChinaTravel" "$APP/Info.plist"
+          $PB -c "Set :CFBundleName ChinaTravel" "$APP/Info.plist" || $PB -c "Add :CFBundleName string ChinaTravel" "$APP/Info.plist"
+          $PB -c "Set :CFBundlePackageType APPL" "$APP/Info.plist" || $PB -c "Add :CFBundlePackageType string APPL" "$APP/Info.plist"
+          $PB -c "Set :MinimumOSVersion 17.0" "$APP/Info.plist" || $PB -c "Add :MinimumOSVersion string 17.0" "$APP/Info.plist"
+          chmod +x "$APP/ChinaTravel"
           zip -r ChinaTravel-unsigned.ipa Payload
           ls -lh ChinaTravel-unsigned.ipa
+          unzip -l ChinaTravel-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: ChinaTravel-unsigned-ipa-${{ matrix.os }}
+          name: ChinaTravel-unsigned-ipa
           path: ChinaTravel-unsigned.ipa
           if-no-files-found: error
